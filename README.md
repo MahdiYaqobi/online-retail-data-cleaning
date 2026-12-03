@@ -26,7 +26,7 @@ I took a year of real transactions from a UK online gift shop, cleaned them, che
 
 ### What I'd like you to take from this project
 
-- **I check the data before I trust a number.** While auditing the cleaned data I found three huge orders (worth £284,623, or 2.8% of revenue) that were cancelled within minutes. Left in, they would have inflated revenue and made the cancellation rate look twice as high (4.6% instead of 2.3%).
+- **I check the data before I trust a number.** While auditing the cleaned data I found three huge orders (worth £284,623.20, or 2.7776% of gross revenue) that were cancelled within minutes. Left in, they would have inflated revenue and changed the cancellation picture: the product-scope sensitivity is 4.6442% versus the headline 2.3111% (5.0245% if the manual reversal of 556444 is counted too).
 - **I write down my assumptions and limits** instead of hiding them. There is a full [Limitations and assumptions](#limitations-and-assumptions) section below.
 - **I keep the counts honest.** Every cleaning step reconciles back to the 541,909 raw rows, and the numbers quoted above are recomputed in an appendix at the end of the analysis notebook.
 
@@ -91,14 +91,15 @@ Before changing anything, I profiled the data. Here is what stood out:
 
 ### What I did
 
-The notebook works through it in six steps, with a verification printout after each one so I could check that every step did what I intended.
+The notebook works through it in seven steps, with a verification printout after each one so I could check that every step did what I intended.
 
 1. **Removed exact duplicates.** 5,268 identical rows were dropped and I confirmed none remained.
-2. **Handled missing values.** Missing `CustomerID`s became `-1` as a placeholder and the column was converted to a nullable integer. I kept those rows because they're real sales, just without a customer ID. The 1,454 rows with no `Description` were dropped. *(I originally called these rows "guest customers", but nothing in the data proves they were guest checkouts, so the analysis later treats `-1` as "unknown customer".)*
+2. **Handled missing values.** Missing `CustomerID`s became `-1` as a placeholder and the column was stored as an integer (`-1` remains in the CSV as the explicit "unknown" marker, alongside `IsKnownCustomer`). I kept those rows because they're real sales, just without a customer ID. The 1,454 rows with no `Description` were dropped. *(I originally called these rows "guest customers", but nothing in the data proves they were guest checkouts, so the analysis later treats `-1` as "unknown customer".)*
 3. **Split out returns.** 9,725 cancellations and negative-quantity rows went into their own returns table instead of being deleted. Returns are useful for their own analysis, but they would distort revenue if left in the main data.
 4. **Removed `UnitPrice <= 0`.** I looked at sample rows first (free items, "amazon" entries and similar) to confirm they weren't real purchases. 584 rows were removed.
 5. **Kept only genuine product codes.** Real products have a `StockCode` that starts with five digits (like `85123A`), or belong to the `DCGS` product line (party bags, dog collars and so on). I first tried a hand-written list of codes to remove, but it missed things like a lowercase `m` for "Manual". Keeping only what matches the product pattern turned out to be safer. I checked what the filter removed before trusting it, which is how I caught the `DCGS` items being dropped by mistake. This step removed 2,341 rows. I also renamed `EIRE` to `Ireland`.
-6. **Added features and exported.** I created `TotalPrice` (quantity × price) and date parts (`Year`, `Month`, `Day`, `DayOfWeek`, `Hour`), then saved both tables as CSVs.
+6. **Added features, persisted the business rules and exported.** I created `TotalPrice` (quantity × price) and date parts (`Year`, `Month`, `Day`, `DayOfWeek`, `Hour`) on both tables. I then stored the rules the analysis depends on as columns instead of leaving them in notebook code: `IsReversedOrder` and `IsKnownCustomer` on sales; `ReturnType`, `IsReversalReturn`, `IsBigCancellationLine` and `IsKnownCustomer` on returns. `InvoiceNo` is text in both files, `EIRE` is standardized to `Ireland` in both, and returns keep negative values. Nothing is deleted; the flags are filters, not edits.
+7. **Validated the output.** A final cell re-checks the row reconciliation (522,537 + 9,725 + 9,647 = 541,909), the three reversal flags, the 16 big-line flags, the absence of `EIRE`, and the text ID type.
 
 ### Result
 
@@ -114,7 +115,7 @@ The notebook works through it in six steps, with a verification printout after e
 
 The numbers add up: 522,537 sales + 9,725 returns + 9,647 rows removed along the way = 541,909.
 
-The cleaned sales file has 14 columns (the 8 originals plus `TotalPrice` and the five date parts) and about **£10.25 million** in total revenue. That figure still includes the three bulk orders described below, so the analysis works with £9.96 million.
+The cleaned sales file has 16 columns (the 8 originals, `TotalPrice`, the five date parts, `IsReversedOrder` and `IsKnownCustomer`); the returns file has 18 (the 8 originals, `TotalPrice`, the five date parts, `ReturnType`, `IsReversalReturn`, `IsBigCancellationLine` and `IsKnownCustomer`). Gross revenue is **£10,247,219.32**. That figure still includes the three bulk orders described below, so the analysis uses **£9,962,596.12** (analysis revenue) and **£9,732,348.16** after product cancellations (net revenue).
 
 ## Stage 2: Analysis
 
@@ -123,9 +124,9 @@ The cleaned sales file has 14 columns (the 8 originals plus `TotalPrice` and the
 Before calculating any KPI, I audited the cleaned files. The row counts reconciled, but I found five things that would have quietly distorted the analysis:
 
 1. **`CustomerID = -1` is not a confirmed guest checkout.** It's converted to missing (`NA`), so customer analysis covers identified customers only (about 85% of revenue).
-2. **Three invoices (581483, 541431, 556444) were cancelled within minutes** by matching cancellation invoices (same customer, same amount). Together they're worth £284,623, or 2.8% of revenue. I flagged them (`IsReversedOrder`) and left them out of the analysis. This is an assumption: they look like data-entry corrections, not customer returns. I didn't delete anything; the flag can be removed with one line.
-3. **The returns file mixed three different things.** I split it into product cancellations (8,668 rows), non-product cancellations such as fees, manual entries and postage (583 rows), and stock adjustments with zero price and no customer (474 rows). Only product cancellations are treated as returns.
-4. **`EIRE` was still `EIRE` in the returns file**, so I standardized it to `Ireland` there too.
+2. **Three invoices (581483, 541431, 556444) were cancelled within minutes** by matching cancellation invoices (same customer, same amount). Together they're worth £284,623.20, or 2.7776% of gross revenue (2.8569% of analysis revenue). I flagged them with `IsReversedOrder` and left them out of the analysis. This is an assumption: they look like data-entry corrections, not customer returns. I didn't delete anything; the flag is persisted in the CSV and can be changed in one place.
+3. **The returns file mixed three different things.** `ReturnType` now separates product cancellations (8,668 rows), non-product cancellations such as fees, manual entries and postage (583 rows), and stock adjustments with zero price and no customer (474 rows). Only product cancellations are treated as returns.
+4. **`EIRE` is standardized to `Ireland` in both files.** The cleaning step does it for sales and returns, and the EDA asserts that zero `EIRE` rows remain.
 5. **December 2011 is a partial month** (the data ends on 9 December), so it's never compared with December 2010.
 
 ### Step 2: The business questions
@@ -138,24 +139,49 @@ Before calculating any KPI, I audited the cleaned files. The row counts reconcil
 | 4 | Which countries matter? | UK: 85% of revenue, 90% of orders and customers. Among export markets, revenue and customer count tell different stories (see finding 5 above). | 3.2 |
 | 5 | How concentrated is customer value? | Top 1% of customers: 30% of identified revenue. Top 10%: 60%. The top 10% order far more often (median 12 orders vs 2) and somewhat more per order. | 4.1 |
 | 6 | New or returning customers? | 89% of the August-to-November revenue rise came from returning customers. About 35% of customers bought only once, but they account for just 6.5% of revenue. | 4.2 |
-| 7 | How big are cancellations? | About 2.3% of product revenue by value (2.0% leaving out 16 unusually large lines). Cancellation invoices equal 17% of the number of sales invoices, so they're frequent but usually small. | 4.3 |
+| 7 | How big are cancellations? | **2.3111%** of analysis revenue by value (1.9948% excluding 16 unusually large lines). Cancellation invoices equal **17.2989%** of the number of sales invoices, so they're frequent but usually small. This is a cancellation-invoice-to-sales-invoice ratio, not the percentage of orders cancelled. | 4.3 |
 
 A few of those answers needed extra care, and I'm happy to explain how I handled them:
 
 - **Customer counts per country** are a floor, because rows without a `CustomerID` can't be counted. I checked how much revenue that affects: none for the Netherlands and Australia, about 5% for Ireland.
 - **The "35% bought once" figure is an upper bound.** Customers who first appeared late in the data simply had less time to come back. Among customers who started before April 2011, only 19% bought once.
-- **The products with the highest cancellation rates aren't "bad products".** Sixteen very large cancellation lines carry 24% of all cancelled units, and for most of them the same customer had a sale of exactly the same product and quantity within about three days. They look like corrected orders, not unhappy customers.
+- **The products with the highest cancellation rates aren't "bad products".** Sixteen very large cancellation lines carry £31,518.21 (13.7% of cancelled value) and 27,960 cancelled units (24.4%). 13 of the 16 unique cancellation lines have a sale of exactly the same customer, product and quantity; 11 of the 16 are within ±3 days (before or after). The merge output has 24 matched sale rows, not 24 cancellation lines. They look like corrected orders, not unhappy customers.
 
 ### How the numbers are defined
 
 | Term | Definition |
 |---|---|
-| Revenue | Sum of `Quantity × UnitPrice` over genuine product lines. Excludes postage, fees, manual entries, zero-price lines and the three cancelled bulk orders. It's sales, not profit. |
-| Order | One distinct `InvoiceNo` |
-| Average order value | Revenue ÷ number of orders |
-| Identified customer | A distinct `CustomerID` (rows without one are left out of customer analysis) |
-| New / returning customer | New in the month of a customer's first purchase in this data, returning afterwards |
-| Cancellation rate (value) | Value of product cancellations ÷ product sales |
+| Gross revenue | Sum of `TotalPrice` over all cleaned product sales lines, including the three reversed orders: **£10,247,219.32**. |
+| Analysis revenue | Gross revenue excluding the three reversed orders: **£9,962,596.12**. Used by the trend, product, country and customer sections. |
+| Net revenue | Analysis revenue minus the product cancellation value: **£9,732,348.16**. Product-only, so it is not reduced by postage or fee refunds (which are also absent from sales). |
+| Revenue (unqualified) | Unless a paragraph says otherwise, product sales on the analysis scope. It is sales, not profit. |
+| Order | One distinct `InvoiceNo` (19,770 in the analysis scope). |
+| Average order value | Analysis revenue ÷ orders. |
+| Identified customer | A distinct `CustomerID`; `-1` is a placeholder and is excluded from customer analysis. |
+| New / returning customer | New in the month of a customer's first purchase in this data, returning afterwards. |
+| Product cancellation value | Absolute `TotalPrice` of `ReturnType = product_cancellation`, excluding the reversal invoices `C581484` and `C541433`: **£230,247.96**. |
+| Value cancellation rate | Product cancellation value ÷ analysis revenue = **2.3111%**. |
+| Value rate excluding 16 big lines | £198,729.75 ÷ analysis revenue = **1.9948%**. |
+| Unit cancellation rate | 114,807 cancelled units ÷ 5,406,114 sold units = **2.1237%**. |
+| Invoice cancellation ratio | 3,420 distinct product-cancellation invoices, excluding the two product reversal invoices (C581484 and C541433), ÷ 19,770 analysis-scope sales invoices = **17.2989%**. This is a cancellation-invoice-to-sales-invoice ratio, not the percentage of orders cancelled. Including the two product reversal invoices gives 3,422 product-cancellation invoices. |
+| All returns ratio | £893,979.73 ÷ analysis revenue = **8.9734%**. A different metric (see below). |
+| Product-scope sensitivity (two product reversals added back) | £475,901.16 ÷ gross revenue = **4.6442%**. |
+| Sensitivity: all three reversals counted | £514,871.16 ÷ gross revenue = **5.0245%**. |
+
+#### Why 8.9734% is not the cancellation rate
+
+`Returns Value / Analysis Revenue` uses the whole returns file and gives 8.9734%. It is not comparable with 2.3111% because the numerator mixes three things:
+
+| Component | Absolute value | % of analysis revenue |
+|---|---:|---:|
+| Total returns file | £893,979.73 | 8.9734% |
+| − Non-product cancellations (postage, fees, manual lines) | £418,078.57 | 4.1965% |
+| − Reversal product invoices (C581484, C541433) | £245,653.20 | 2.4658% |
+| **= Product cancellation value** | **£230,247.96** | **2.3111%** |
+
+The denominator is not the issue: keeping £230,247.96 but using gross revenue would give 2.2468%. The rest of the gap is numerator composition. The 4.6442% sensitivity adds the two product reversal invoices back but keeps gross revenue as the denominator; the 5.0245% variant also adds the £38,970 manual reversal of 556444. Both are sensitivities, not the headline rate.
+
+One small correction in the EDA: the old unit rate (2.1227%) came from a left join that dropped product cancellations on 16 return-only lines (14 stock codes, 53 units, £210.47). The corrected rate is **2.1237%** (114,807 ÷ 5,406,114). The 16 big cancellation lines are a separate set: 16 lines with `Quantity <= -700`, worth £31,518.21 and 27,960 cancelled units.
 
 ## Limitations and assumptions
 
@@ -172,9 +198,10 @@ None of these break the analysis, but I'd rather you hear them from me than disc
 **About my decisions**
 
 - **Duplicates were removed on an assumption.** I treated 5,268 identical rows as logging errors. Occasionally they could be genuine repeat scans, but I couldn't prove that either way, and the effect should be small.
-- **The three bulk orders are excluded on an assumption too.** They look like data-entry corrections because each was cancelled within minutes. If they were real, the cancellation rate would be about 4.6% instead of 2.3%. Both numbers are reported.
-- **Sixteen very large cancellation lines are flagged but kept in the main figures.** Where it matters, I show the result with and without them.
-- **Cancellations are not matched to their original orders.** So I can't say what share of orders were cancelled, and a cancellation doesn't prove goods were physically returned. Matching them is a project of its own, and I decided it wasn't worth it for this scope.
+- **The three bulk orders are excluded on an assumption too.** They look like data-entry corrections because each was cancelled within minutes. The product-scope sensitivity is 4.6442% (product reversal invoices added back, gross-revenue denominator); counting the manual reversal of 556444 as well gives 5.0245%. The headline remains 2.3111%.
+- **Sixteen very large cancellation lines are flagged but kept in the main figures.** They are worth £31,518.21 (13.7% of cancelled value) and 27,960 cancelled units (24.4%). Excluding them gives 1.9948%, not the headline.
+- **Cancellations are not matched to their original orders.** So I can't say what share of orders were cancelled, and a cancellation doesn't prove goods were physically returned. Matching them is a project of its own, and I decided it wasn't worth it for this scope. This is also why 17.2989% is an invoice-count ratio, not an order cancellation rate.
+- **The unit cancellation rate had a join bug.** It dropped 16 return-only product cancellation lines (14 stock codes, 53 units, £210.47). The corrected figure is 2.1237% (114,807 ÷ 5,406,114), not 2.1227%.
 - **Product concentration is probably understated.** Colour variants of the same item have separate stock codes and are counted as separate products. The product-code filter is also pattern-based, so it could have removed an odd real product (the regex in Step 5 is easy to adjust).
 - **Revenue means product sales.** Postage, fees and manual lines are left out.
 
