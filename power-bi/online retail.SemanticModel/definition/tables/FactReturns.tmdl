@@ -168,7 +168,7 @@ table FactReturns
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents("F:\projects\04_online-retail-data-cleaning\data\processed\online_retail_returns.csv"),[Delimiter=",", Columns=18, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    Source = Csv.Document(File.Contents(pProjectRoot & "\data\processed\online_retail_returns.csv"),[Delimiter=",", Columns=18, Encoding=1252, QuoteStyle=QuoteStyle.None]),
 				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
 				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"InvoiceNo", type text}, {"StockCode", type text}, {"Description", type text}, {"Quantity", Int64.Type}, {"InvoiceDate", type datetime}, {"UnitPrice", type number}, {"CustomerID", Int64.Type}, {"Country", type text}, {"TotalPrice", type number}, {"Year", Int64.Type}, {"Month", Int64.Type}, {"Day", Int64.Type}, {"DayOfWeek", type text}, {"Hour", Int64.Type}, {"IsReversalReturn", type logical}, {"IsKnownCustomer", type logical}, {"ReturnType", type text}, {"IsBigCancellationLine", type logical}})
 				in

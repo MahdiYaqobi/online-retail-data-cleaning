@@ -42,6 +42,7 @@ I took a year of real transactions from a UK online gift shop, cleaned them, che
 - [Stage 2: Analysis](#stage-2-analysis)
 - [Limitations and assumptions](#limitations-and-assumptions)
 - [Run it yourself](#run-it-yourself)
+- [Power BI dashboard](#power-bi-dashboard)
 - [Project structure](#project-structure)
 - [What's next](#whats-next)
 - [Credits and license](#credits-and-license)
@@ -224,6 +225,37 @@ None of these break the analysis, but I'd rather you hear them from me than disc
 
 I used Python 3.12. The notebooks have f-strings with nested quotes, which need 3.12 or newer. If something looks off partway through the EDA notebook, use **Restart** and then **Run All**: some cells change a table in place, so running them twice in a row can cause errors.
 
+## Power BI dashboard
+
+The repository includes a Power BI Project (PBIP) under [`power-bi/`](power-bi/); open `power-bi/online retail.pbip` in Power BI Desktop. The report and semantic model are stored as text-based PBIP/TMDL files, so they diff cleanly in git alongside the notebooks.
+
+### Report pages
+
+1. **Executive Overview** — the headline revenue, order and cancellation KPIs.
+2. **Sales Analysis** — revenue over time, order timing and product performance.
+3. **Customer & Product Analysis** — customer value and concentration, plus product-level detail.
+
+### Semantic model
+
+The model is a star schema with two fact tables (`FactSales`, `FactReturns`) joined to four dimensions (`DimDate`, `DimCustomer`, `DimProduct`, `DimCountry`) on `InvoiceDate`, `CustomerID`, `StockCode` and `Country`. Every fact-to-dimension relationship is many-to-one and active, and all measures live in `FactSales`.
+
+The main business KPIs are Gross Revenue (£10,247,219.32), Analysis Revenue (£9,962,596.12), Net Revenue (£9,732,348.16), Total Orders (19,770), Product Cancellation Value (£230,247.96) and Product Cancellation Invoices (3,420). The model also exposes Average Order Value, Units Sold, and the cancellation rates described above.
+
+### The `pProjectRoot` parameter
+
+The fact tables read the processed CSVs through a single Power Query text parameter, `pProjectRoot`, which holds the local root of this repository (with no trailing slash). It currently defaults to `F:\projects\04_online-retail-data-cleaning`. Both fact partitions build their file path from it:
+
+- `FactSales`: `pProjectRoot & "\data\processed\online_retail_cleaned.csv"`
+- `FactReturns`: `pProjectRoot & "\data\processed\online_retail_returns.csv"`
+
+### Refresh it yourself
+
+1. Clone the repository and follow [Run it yourself](#run-it-yourself) to download the UCI source Excel file and regenerate `data/processed/online_retail_cleaned.csv` and `data/processed/online_retail_returns.csv` with the data-cleaning notebook.
+2. Open `power-bi/online retail.pbip` in Power BI Desktop.
+3. In **Transform data** → **Manage parameters**, set `pProjectRoot` to the folder where you cloned the repository (for example `C:\repos\online-retail-data-cleaning`), without a trailing slash.
+4. Click **Refresh**. The model imports both CSV files and recalculates the measures.
+5. Save the PBIP file if you want the new path persisted locally.
+
 ## Project structure
 
 ```
@@ -235,6 +267,10 @@ I used Python 3.12. The notebooks have f-strings with nested quotes, which need 
 │   ├── data_cleaning.ipynb      # Stage 1: raw data to clean sales and returns
 │   ├── eda_notebook.ipynb       # Stage 2: audit, analysis, executive summary
 │   └── returns_notebook.ipynb   # early look at returns (kept for reference)
+├── power-bi/
+│   ├── online retail.pbip           # Power BI Project entry point
+│   ├── online retail.Report/        # report pages and visuals
+│   └── online retail.SemanticModel/ # star-schema model, measures, M queries
 ├── .gitignore
 ├── LICENSE
 ├── requirements.txt

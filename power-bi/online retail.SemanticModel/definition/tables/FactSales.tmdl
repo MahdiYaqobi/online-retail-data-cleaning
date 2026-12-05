@@ -254,7 +254,7 @@ table FactSales
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents("F:\projects\04_online-retail-data-cleaning\data\processed\online_retail_cleaned.csv"),[Delimiter=",", Columns=16, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    Source = Csv.Document(File.Contents(pProjectRoot & "\data\processed\online_retail_cleaned.csv"),[Delimiter=",", Columns=16, Encoding=1252, QuoteStyle=QuoteStyle.None]),
 				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
 				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Quantity", Int64.Type}, {"InvoiceDate", type datetime}, {"UnitPrice", type number}, {"CustomerID", Int64.Type}, {"TotalPrice", type number}, {"Year", Int64.Type}, {"Month", Int64.Type}, {"Day", Int64.Type}, {"Hour", Int64.Type}, {"IsReversedOrder", type logical}, {"IsKnownCustomer", type logical}})
 				in
