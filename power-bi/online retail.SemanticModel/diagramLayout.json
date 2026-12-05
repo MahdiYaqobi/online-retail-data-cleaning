@@ -1,0 +1,99 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 0,
+            "y": 0
+          },
+          "nodeIndex": "FactSales",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 287.95847312648272,
+            "y": 0
+          },
+          "nodeIndex": "FactReturns",
+          "nodeLineageTag": "2aa5f6ec-a7dd-41fc-9c3c-ba07fb351661",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 562.72203583135627,
+            "y": 0.51908591896604861
+          },
+          "nodeIndex": "DimDate",
+          "nodeLineageTag": "c3423370-dd18-416d-8aeb-feab121ad2f9",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 846.72203583135627,
+            "y": 86
+          },
+          "nodeIndex": "DimCustomer",
+          "nodeLineageTag": "e213df1a-1312-4ca0-b782-763eac6cade6",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1130.7220358313562,
+            "y": 50
+          },
+          "nodeIndex": "DimCountry",
+          "nodeLineageTag": "b6606ed9-3203-4fdb-85bb-5b5ab6bf5758",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1412.9364830180912,
+            "y": 53.571105626530013
+          },
+          "nodeIndex": "DimProduct",
+          "nodeLineageTag": "d9a094da-eca2-48f8-bfda-2c0ed24910bd",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 44.638820331625027,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

@@ -1,0 +1,105 @@
+table DimDate
+	lineageTag: c3423370-dd18-416d-8aeb-feab121ad2f9
+	dataCategory: Time
+
+	column Date
+		isUnique
+		formatString: Long Date
+		lineageTag: bea03bd7-4add-4dd6-93e0-9199c79c0db5
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		variation Variation
+			isDefault
+			relationship: 5dbef99c-30d1-416b-ad0c-8dc3dd8392eb
+			defaultHierarchy: LocalDateTable_ae2c90c5-6294-4850-8520-cf16596f6d8e.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		formatString: 0
+		lineageTag: 6973f4bf-3e81-47c5-b144-e9b1112953c6
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Number'
+		formatString: 0
+		lineageTag: 8e7eae6a-8bed-4a97-aedc-47e0b53e6d24
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Month Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		lineageTag: e1cae671-8e07-40f4-953a-6c1c3ddb0cee
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		lineageTag: fe79f8c2-deba-4ee1-b9e8-0bd1e56792e0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day
+		formatString: 0
+		lineageTag: 59fa3313-5a94-4f8b-ba07-f8196a8de703
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Day]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimDate = calculated
+		mode: import
+		source =
+				
+				VAR AllDates =
+				    UNION(
+				        SELECTCOLUMNS(
+				            FactSales,
+				            "Date",
+				            DATE(
+				                YEAR(FactSales[InvoiceDate]),
+				                MONTH(FactSales[InvoiceDate]),
+				                DAY(FactSales[InvoiceDate])
+				            )
+				        ),
+				        SELECTCOLUMNS(
+				            FactReturns,
+				            "Date",
+				            DATE(
+				                YEAR(FactReturns[InvoiceDate]),
+				                MONTH(FactReturns[InvoiceDate]),
+				                DAY(FactReturns[InvoiceDate])
+				            )
+				        )
+				    )
+				RETURN
+				ADDCOLUMNS(
+				    CALENDAR(
+				        MINX(AllDates, [Date]),
+				        MAXX(AllDates, [Date])
+				    ),
+				    "Year", YEAR([Date]),
+				    "Month Number", MONTH([Date]),
+				    "Month", FORMAT([Date], "MMMM"),
+				    "Quarter", "Q" & FORMAT([Date], "Q"),
+				    "Day", DAY([Date])
+				)
+
+	annotation PBI_Id = 51581432eb794912b3eca46d6082fb69
+

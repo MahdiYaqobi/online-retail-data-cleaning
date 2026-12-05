@@ -1,0 +1,27 @@
+table DimCustomer
+	lineageTag: e213df1a-1312-4ca0-b782-763eac6cade6
+
+	column CustomerID
+		lineageTag: 6c1bd18c-95be-41ef-bc2e-0820f8b0bc57
+		isNameInferred
+		sourceColumn: [CustomerID]
+
+	column CustomerStatus
+		lineageTag: d4c5d8b1-2804-4fa2-8e78-9798104cd771
+		isNameInferred
+		sourceColumn: [CustomerStatus]
+
+	partition DimCustomer = calculated
+		mode: import
+		source =
+				VAR AllCustomers =
+				    UNION(
+				        SELECTCOLUMNS(FactSales, "CustomerID", FactSales[CustomerID]),
+				        SELECTCOLUMNS(FactReturns, "CustomerID", FactReturns[CustomerID])
+				    )
+				RETURN
+				ADDCOLUMNS(
+				    DISTINCT(AllCustomers),
+				    "CustomerStatus", IF([CustomerID] = -1, "Unknown", "Known")
+				)
+

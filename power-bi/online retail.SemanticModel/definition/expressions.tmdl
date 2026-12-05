@@ -1,0 +1,6 @@
+/// Local root directory of the Online Retail project repository.
+expression pProjectRoot = "F:\projects\04_online-retail-data-cleaning" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: bbcdc1ec-0fc5-4947-9e60-2116f35bedff
+
+	annotation PBI_ResultType = Text
+

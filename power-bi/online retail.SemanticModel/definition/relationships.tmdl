@@ -1,0 +1,49 @@
+relationship 911ea419-304c-4aeb-a7e6-3218d38b7c1c
+	joinOnDateBehavior: datePartOnly
+	fromColumn: FactSales.InvoiceDate
+	toColumn: LocalDateTable_61218dc5-fb14-4031-afec-75c7ca08cab0.Date
+
+relationship 1f5c1f65-c922-47a5-a2f3-d40ce453c95b
+	joinOnDateBehavior: datePartOnly
+	fromColumn: FactReturns.InvoiceDate
+	toColumn: LocalDateTable_04c9f2f0-65cf-4bdb-bedf-0d7242d7bc67.Date
+
+relationship 5dbef99c-30d1-416b-ad0c-8dc3dd8392eb
+	joinOnDateBehavior: datePartOnly
+	fromColumn: DimDate.Date
+	toColumn: LocalDateTable_ae2c90c5-6294-4850-8520-cf16596f6d8e.Date
+
+relationship DimDate_FactSales_InvoiceDate
+	joinOnDateBehavior: datePartOnly
+	fromColumn: FactSales.InvoiceDate
+	toColumn: DimDate.Date
+
+relationship DimDate_FactReturns_InvoiceDate
+	joinOnDateBehavior: datePartOnly
+	fromColumn: FactReturns.InvoiceDate
+	toColumn: DimDate.Date
+
+relationship DimCustomer_FactSales_CustomerID
+	fromColumn: FactSales.CustomerID
+	toColumn: DimCustomer.CustomerID
+
+relationship DimCustomer_FactReturns_CustomerID
+	fromColumn: FactReturns.CustomerID
+	toColumn: DimCustomer.CustomerID
+
+relationship DimProduct_FactSales_StockCode
+	fromColumn: FactSales.StockCode
+	toColumn: DimProduct.StockCode
+
+relationship DimProduct_FactReturns_StockCode
+	fromColumn: FactReturns.StockCode
+	toColumn: DimProduct.StockCode
+
+relationship DimCountry_FactSales_Country
+	fromColumn: FactSales.Country
+	toColumn: DimCountry.Country
+
+relationship DimCountry_FactReturns_Country
+	fromColumn: FactReturns.Country
+	toColumn: DimCountry.Country
+

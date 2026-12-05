@@ -1,0 +1,19 @@
+table DimProduct
+	lineageTag: d9a094da-eca2-48f8-bfda-2c0ed24910bd
+
+	column StockCode
+		lineageTag: f6632517-d13a-422d-bd32-70522c3c10e8
+		isNameInferred
+		sourceColumn: [StockCode]
+
+	partition DimProduct = calculated
+		mode: import
+		source =
+				VAR AllProducts =
+				    UNION(
+				        SELECTCOLUMNS(FactSales, "StockCode", FactSales[StockCode]),
+				        SELECTCOLUMNS(FactReturns, "StockCode", FactReturns[StockCode])
+				    )
+				RETURN
+				DISTINCT(AllProducts)
+

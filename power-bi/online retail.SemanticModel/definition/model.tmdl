@@ -1,0 +1,28 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["FactSales","FactReturns","pProjectRoot"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table FactSales
+ref table DateTableTemplate_36844628-c293-4d39-95ad-ecfd7b69eb2b
+ref table LocalDateTable_61218dc5-fb14-4031-afec-75c7ca08cab0
+ref table FactReturns
+ref table LocalDateTable_04c9f2f0-65cf-4bdb-bedf-0d7242d7bc67
+ref table DimDate
+ref table LocalDateTable_ae2c90c5-6294-4850-8520-cf16596f6d8e
+ref table DimCustomer
+ref table DimProduct
+ref table DimCountry
+
+ref cultureInfo en-US
+

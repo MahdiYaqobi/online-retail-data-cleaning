@@ -1,0 +1,180 @@
+table FactReturns
+	lineageTag: 2aa5f6ec-a7dd-41fc-9c3c-ba07fb351661
+
+	column InvoiceNo
+		dataType: string
+		lineageTag: 433a5521-c25d-4abf-a7dd-16b31e61d9b8
+		summarizeBy: none
+		sourceColumn: InvoiceNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column StockCode
+		dataType: string
+		lineageTag: 06f22408-831c-471d-b3d5-3644362a805d
+		summarizeBy: none
+		sourceColumn: StockCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column Description
+		dataType: string
+		lineageTag: a755e41e-9902-41c0-9114-ef0a28a66a01
+		summarizeBy: none
+		sourceColumn: Description
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: cae833a6-aef2-4fde-8fee-781f7a692bba
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column InvoiceDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 85bcb9c9-4f59-4bc3-9308-1e2a36d75fca
+		summarizeBy: none
+		sourceColumn: InvoiceDate
+
+		variation Variation
+			isDefault
+			relationship: 1f5c1f65-c922-47a5-a2f3-d40ce453c95b
+			defaultHierarchy: LocalDateTable_04c9f2f0-65cf-4bdb-bedf-0d7242d7bc67.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitPrice
+		dataType: double
+		lineageTag: ab21aa70-51ae-49b9-abef-0eef30e5c458
+		summarizeBy: sum
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column CustomerID
+		dataType: int64
+		formatString: 0
+		lineageTag: 87f1c184-1c98-4356-82b2-6dced707a6c0
+		summarizeBy: count
+		sourceColumn: CustomerID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: b8b20255-d78a-4e92-808d-d53d263568da
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column TotalPrice
+		dataType: double
+		lineageTag: d7999853-41cc-4596-9be4-e502fc68f6f7
+		summarizeBy: sum
+		sourceColumn: TotalPrice
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 113b228f-205c-4bcc-ace7-5d2fe9ae6718
+		summarizeBy: sum
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: fb32b8ca-909d-4b36-a0bd-6f235b042b0a
+		summarizeBy: sum
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day
+		dataType: int64
+		formatString: 0
+		lineageTag: 7a1adbf6-82e5-4221-bff9-27bbd20dccdd
+		summarizeBy: sum
+		sourceColumn: Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayOfWeek
+		dataType: string
+		lineageTag: 3675894b-749f-4c6e-8ef0-db87f30fbfc8
+		summarizeBy: none
+		sourceColumn: DayOfWeek
+
+		annotation SummarizationSetBy = Automatic
+
+	column Hour
+		dataType: int64
+		formatString: 0
+		lineageTag: b902c43f-312e-486e-890e-feef9d70c33b
+		summarizeBy: sum
+		sourceColumn: Hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsReversalReturn
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: bf500e2b-3a6d-43f0-aa45-2b2f47c253f8
+		summarizeBy: none
+		sourceColumn: IsReversalReturn
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsKnownCustomer
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: cc837246-9c60-4e12-9ed7-25b36dc13cb8
+		summarizeBy: none
+		sourceColumn: IsKnownCustomer
+
+		annotation SummarizationSetBy = Automatic
+
+	column ReturnType
+		dataType: string
+		lineageTag: 7a1c3994-fce8-474b-8e30-b0df57180191
+		summarizeBy: none
+		sourceColumn: ReturnType
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsBigCancellationLine
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: fdecf582-a8c2-47bb-8b4c-6eb83cb4dab3
+		summarizeBy: none
+		sourceColumn: IsBigCancellationLine
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactReturns = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(pProjectRoot & "\data\processed\online_retail_returns.csv"),[Delimiter=",", Columns=18, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"InvoiceNo", type text}, {"StockCode", type text}, {"Description", type text}, {"Quantity", Int64.Type}, {"InvoiceDate", type datetime}, {"UnitPrice", type number}, {"CustomerID", Int64.Type}, {"Country", type text}, {"TotalPrice", type number}, {"Year", Int64.Type}, {"Month", Int64.Type}, {"Day", Int64.Type}, {"DayOfWeek", type text}, {"Hour", Int64.Type}, {"IsReversalReturn", type logical}, {"IsKnownCustomer", type logical}, {"ReturnType", type text}, {"IsBigCancellationLine", type logical}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

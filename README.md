@@ -1,56 +1,53 @@
 # Online Retail: From Messy Transactions to Business Insights
 
-I took a year of real transactions from a UK online gift shop, cleaned them, checked whether the cleaned data could actually be trusted, and then used it to answer seven business questions. I also tried to be honest about what the data can and can't tell us.
-
-## The short version
-
-**The data:** 541,909 transaction lines from a UK-based online retailer that sells all-occasion gifts, from 1 December 2010 to 9 December 2011 ([UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail)).
-
-**After cleaning and checking:** about **£9.96 million in product sales**, across **19,770 invoices** and **4,333 identified customers**.
-
-### What I found
-
-1. **Sales take off in autumn, and it is about more orders, not bigger ones.** November revenue (about £1.45M) was roughly double August's. The number of orders doubled (1,339 to 2,751) while the average order stayed around £530-565.
-2. **Most of that growth came from customers who had already bought before.** About 89% of the rise in revenue from identified customers between August and November came from returning customers.
-3. **A small group of customers carries the business.** The top 1% of identified customers (43 people) bring in about 30% of identified revenue, and the top 10% bring in about 60%.
-4. **Revenue is spread across many products.** It takes about 22% of products to reach 80% of revenue, and even the ten best sellers add up to only 8%. No single product dominates.
-5. **The UK is the business, and the export numbers are fragile.** The UK brings in about 85% of revenue. The Netherlands, Ireland and Australia look big among export markets, but each rests on only 3 to 9 customers (a single Dutch customer accounts for 98% of the Netherlands' revenue). Germany and France, with about 90 customers each, look like the steadier markets.
-6. **Orders arrive in the middle of the day.** About 78% of orders are placed between 10:00 and 15:59. Thursday is the busiest day and Sunday the quietest, with smaller orders too. No transactions are recorded on Saturdays.
-7. **Cancellations are small.** They amount to roughly 2% of product revenue.
-
-### What this suggests
-
-- Plan staffing, stock and deliveries around the autumn peak and the daytime hours.
-- Look after the biggest customers. Losing even a few dozen of them would hurt. The good news: eight of the ten largest had ordered within the last nine days of the data.
-- Treat the biggest export "markets" as a handful of accounts rather than real markets until we know more about who they are.
-
-### What I'd like you to take from this project
-
-- **I check the data before I trust a number.** While auditing the cleaned data I found three huge orders (worth £284,623, or 2.8% of revenue) that were cancelled within minutes. Left in, they would have inflated revenue and made the cancellation rate look twice as high (4.6% instead of 2.3%).
-- **I write down my assumptions and limits** instead of hiding them. There is a full [Limitations and assumptions](#limitations-and-assumptions) section below.
-- **I keep the counts honest.** Every cleaning step reconciles back to the 541,909 raw rows, and the numbers quoted above are recomputed in an appendix at the end of the analysis notebook.
+*An end-to-end analytics portfolio project: cleaning a year of real retail transactions in Python, auditing the result before trusting it, and delivering the findings as a star-schema Power BI dashboard.*
 
 ---
 
-*Everything below is for readers who want the details: how the data was cleaned, how the analysis was done, and how to run it yourself.*
-
 ## Contents
 
-- [About the data](#about-the-data)
-- [How the project is organized](#how-the-project-is-organized)
-- [Stage 1: Cleaning the data](#stage-1-cleaning-the-data)
-- [Stage 2: Analysis](#stage-2-analysis)
+- [Project overview](#project-overview)
+- [Business problem](#business-problem)
+- [Dataset](#dataset)
+- [Data cleaning and preparation](#data-cleaning-and-preparation)
+- [Data model and star schema](#data-model-and-star-schema)
+- [Power BI dashboard](#power-bi-dashboard)
+- [Key business KPIs](#key-business-kpis)
+- [What the analysis found](#what-the-analysis-found)
+- [Tools and technologies](#tools-and-technologies)
+- [Repository structure](#repository-structure)
+- [Reproduce it yourself](#reproduce-it-yourself)
 - [Limitations and assumptions](#limitations-and-assumptions)
-- [Run it yourself](#run-it-yourself)
-- [Project structure](#project-structure)
 - [What's next](#whats-next)
 - [Credits and license](#credits-and-license)
 
-## About the data
+## Project overview
 
-The [Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail) comes from the UCI Machine Learning Repository. It contains every transaction made between **1 December 2010 and 9 December 2011** by a UK-based and registered online store that sells all-occasion gifts. According to the dataset's documentation, many of its customers are wholesalers, which explains some of the very large order quantities you'll see.
+This is a self-directed portfolio project built on a public dataset, not client or production work. It follows the full workflow of a real analytics engagement:
 
-It has **541,909 rows** and 8 columns:
+1. **Clean** a year of raw retail transactions into two analysis-ready tables (sales and returns).
+2. **Audit** the cleaned data before trusting any number.
+3. **Analyse** seven business questions in a notebook.
+4. **Model and visualise** the result as a star-schema semantic model and a three-page Power BI report.
+
+The goal is not just a dashboard, but a defensible one: every headline figure is traceable to a cleaning step or a documented assumption, and the row counts reconcile back to the raw 541,909 rows.
+
+## Business problem
+
+A UK-based online gift retailer has one year of raw transaction data. The raw file mixes sales, cancellations, returns, fees, manual adjustments and missing customer IDs, so a naive revenue figure would be wrong. The business needs answers it can act on:
+
+- How is revenue trending, and what is driving the autumn peak?
+- Which customers and products actually matter?
+- Where is the revenue concentrated (customers, products, countries)?
+- How large are cancellations, really, and how should they be measured?
+
+The deliverable is a clean dataset, a validated analysis, and an interactive dashboard that presents the answers together with their caveats.
+
+## Dataset
+
+The [Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail) comes from the UCI Machine Learning Repository. It contains every transaction made between **1 December 2010 and 9 December 2011** by a UK-based online store that sells all-occasion gifts. The dataset documentation notes that many customers are wholesalers, which explains some very large order quantities.
+
+It has **541,909 rows** and **8 columns**:
 
 | Column | What it is |
 |---|---|
@@ -63,44 +60,19 @@ It has **541,909 rows** and 8 columns:
 | `CustomerID` | Customer identifier |
 | `Country` | Customer's country |
 
-One thing to keep in mind from the start: each row is a **product line**, not an order. One invoice (an order) can have many lines, and one customer can have many invoices. That's why the analysis counts distinct invoices when it talks about orders.
+Each row is a **product line**, not an order. One invoice can have many lines and one customer many invoices, which is why orders are counted as distinct `InvoiceNo` values throughout.
 
-## How the project is organized
+## Data cleaning and preparation
 
-The work has two stages, and each stage has its own notebook:
+The cleaning notebook (`notebooks/data_cleaning.ipynb`) profiles the raw data first, then applies seven verified steps, printing a check after each one:
 
-| Notebook | What it does |
-|---|---|
-| `notebooks/data_cleaning.ipynb` | Stage 1. Turns the raw Excel file into two clean CSVs: sales and returns. |
-| `notebooks/eda_notebook.ipynb` | Stage 2. The main notebook. Audits the cleaned data, then answers the business questions. Starts with a one-page executive summary. |
-| `notebooks/returns_notebook.ipynb` | An early look at the returns file. I kept it for reference, but the final returns analysis lives in section 4.3 of the EDA notebook. |
-
-## Stage 1: Cleaning the data
-
-### What was wrong with it
-
-Before changing anything, I profiled the data. Here is what stood out:
-
-- **Missing `CustomerID` on about 25% of rows** (135,080), and 1,454 rows with no `Description`
-- **Duplicate rows** (5,268 of them)
-- **Cancellations and returns**: 9,288 rows have an invoice number starting with `C`, and 10,624 rows have a negative `Quantity`
-- **Zero or negative unit prices** (2,517 rows). The minimum price is -11,062 and the minimum quantity is -80,995, which are clearly adjustments and not sales.
-- **Non-product stock codes** like `POST`, `DOT`, `M`, `C2` and `BANK CHARGES`, plus gift vouchers. These are fees and vouchers, not items.
-- **Manual adjustment invoices** starting with `A` (bad debt write-offs)
-- **Inconsistent country naming** (`EIRE` instead of `Ireland`)
-
-### What I did
-
-The notebook works through it in six steps, with a verification printout after each one so I could check that every step did what I intended.
-
-1. **Removed exact duplicates.** 5,268 identical rows were dropped and I confirmed none remained.
-2. **Handled missing values.** Missing `CustomerID`s became `-1` as a placeholder and the column was converted to a nullable integer. I kept those rows because they're real sales, just without a customer ID. The 1,454 rows with no `Description` were dropped. *(I originally called these rows "guest customers", but nothing in the data proves they were guest checkouts, so the analysis later treats `-1` as "unknown customer".)*
-3. **Split out returns.** 9,725 cancellations and negative-quantity rows went into their own returns table instead of being deleted. Returns are useful for their own analysis, but they would distort revenue if left in the main data.
-4. **Removed `UnitPrice <= 0`.** I looked at sample rows first (free items, "amazon" entries and similar) to confirm they weren't real purchases. 584 rows were removed.
-5. **Kept only genuine product codes.** Real products have a `StockCode` that starts with five digits (like `85123A`), or belong to the `DCGS` product line (party bags, dog collars and so on). I first tried a hand-written list of codes to remove, but it missed things like a lowercase `m` for "Manual". Keeping only what matches the product pattern turned out to be safer. I checked what the filter removed before trusting it, which is how I caught the `DCGS` items being dropped by mistake. This step removed 2,341 rows. I also renamed `EIRE` to `Ireland`.
-6. **Added features and exported.** I created `TotalPrice` (quantity × price) and date parts (`Year`, `Month`, `Day`, `DayOfWeek`, `Hour`), then saved both tables as CSVs.
-
-### Result
+1. **Removed exact duplicates** (5,268 rows).
+2. **Handled missing values** — missing `CustomerID` became `-1` (an explicit "unknown" marker, kept because the rows are real sales); 1,454 rows with no `Description` were dropped.
+3. **Split out returns** into a separate table instead of deleting them.
+4. **Removed `UnitPrice <= 0`** after inspecting sample rows (584 rows).
+5. **Kept only genuine product codes** (five-digit codes or the `DCGS` line), renamed `EIRE` to `Ireland` (2,341 rows removed).
+6. **Added features and persisted business rules** as columns rather than leaving them in notebook code: `TotalPrice`, the date parts, and flags such as `IsReversedOrder`, `IsKnownCustomer`, `ReturnType`, `IsReversalReturn` and `IsBigCancellationLine`.
+7. **Validated the output** by re-checking the reconciliation, the reversal flags, the `EIRE` removal and the ID types.
 
 | Stage | Rows |
 |---|---|
@@ -112,92 +84,75 @@ The notebook works through it in six steps, with a verification printout after e
 | **Final cleaned sales** (`online_retail_cleaned.csv`) | **522,537** |
 | **Returns** (`online_retail_returns.csv`) | **9,725** |
 
-The numbers add up: 522,537 sales + 9,725 returns + 9,647 rows removed along the way = 541,909.
+The numbers reconcile: 522,537 sales + 9,725 returns + 9,647 rows removed along the way = 541,909. The cleaned sales file has 16 columns and the returns file 18, including the engineered flags.
 
-The cleaned sales file has 14 columns (the 8 originals plus `TotalPrice` and the five date parts) and about **£10.25 million** in total revenue. That figure still includes the three bulk orders described below, so the analysis works with £9.96 million.
+## Data model and star schema
 
-## Stage 2: Analysis
+The Power BI semantic model is a **star schema**:
 
-### Step 1: Can I trust the cleaned data?
+- **Fact tables:** `FactSales` and `FactReturns`.
+- **Dimensions:** `DimDate`, `DimCustomer`, `DimProduct`, `DimCountry`.
+- **Relationships:** each fact table joins to each dimension many-to-one (for example `FactSales[CustomerID]` → `DimCustomer[CustomerID]`), giving **eight direct fact-to-dimension relationships**, all active and single-direction. Power BI's auto-generated local date tables add three more, for eleven in total.
+- **Measures:** all eleven measures live in `FactSales`.
 
-Before calculating any KPI, I audited the cleaned files. The row counts reconciled, but I found five things that would have quietly distorted the analysis:
+The model is stored as text-based PBIP/TMDL files, so the schema, measures and Power Query expressions are all reviewable in git.
 
-1. **`CustomerID = -1` is not a confirmed guest checkout.** It's converted to missing (`NA`), so customer analysis covers identified customers only (about 85% of revenue).
-2. **Three invoices (581483, 541431, 556444) were cancelled within minutes** by matching cancellation invoices (same customer, same amount). Together they're worth £284,623, or 2.8% of revenue. I flagged them (`IsReversedOrder`) and left them out of the analysis. This is an assumption: they look like data-entry corrections, not customer returns. I didn't delete anything; the flag can be removed with one line.
-3. **The returns file mixed three different things.** I split it into product cancellations (8,668 rows), non-product cancellations such as fees, manual entries and postage (583 rows), and stock adjustments with zero price and no customer (474 rows). Only product cancellations are treated as returns.
-4. **`EIRE` was still `EIRE` in the returns file**, so I standardized it to `Ireland` there too.
-5. **December 2011 is a partial month** (the data ends on 9 December), so it's never compared with December 2010.
+## Power BI dashboard
 
-### Step 2: The business questions
+The report is a Power BI Project (PBIP) at [`power-bi/online retail.pbip`](power-bi/online%20retail.pbip), with three pages:
 
-| # | Question | Short answer | Where to look |
-|---|---|---|---|
-| 1 | How do sales change over time? | Flat from January to August, then a sharp rise: £1.03M in September, £1.10M in October, £1.45M in November. Revenue = orders × average order value, and the rise came from orders, not order size. | EDA notebook, 2.1 |
-| 2 | When do orders arrive? | 78% between 10:00 and 15:59. Thursday is busiest (21% of orders), Sunday quietest (11%, with orders roughly a quarter to a third smaller). Nothing recorded on Saturdays. | 2.2 |
-| 3 | Which products matter? | 249 products (6%) make half the revenue and 844 (22%) make 80%. The top 10 add up to 8%. Unit volume is misleading: only 5 of the top 10 products by units are also in the top 10 by revenue. | 3.1 |
-| 4 | Which countries matter? | UK: 85% of revenue, 90% of orders and customers. Among export markets, revenue and customer count tell different stories (see finding 5 above). | 3.2 |
-| 5 | How concentrated is customer value? | Top 1% of customers: 30% of identified revenue. Top 10%: 60%. The top 10% order far more often (median 12 orders vs 2) and somewhat more per order. | 4.1 |
-| 6 | New or returning customers? | 89% of the August-to-November revenue rise came from returning customers. About 35% of customers bought only once, but they account for just 6.5% of revenue. | 4.2 |
-| 7 | How big are cancellations? | About 2.3% of product revenue by value (2.0% leaving out 16 unusually large lines). Cancellation invoices equal 17% of the number of sales invoices, so they're frequent but usually small. | 4.3 |
+1. **Executive Overview** — the headline revenue, order and cancellation KPIs.
+2. **Sales Analysis** — revenue over time, order timing and product performance.
+3. **Customer & Product Analysis** — customer value and concentration, plus product-level detail.
 
-A few of those answers needed extra care, and I'm happy to explain how I handled them:
+### How to open the Power BI project
 
-- **Customer counts per country** are a floor, because rows without a `CustomerID` can't be counted. I checked how much revenue that affects: none for the Netherlands and Australia, about 5% for Ireland.
-- **The "35% bought once" figure is an upper bound.** Customers who first appeared late in the data simply had less time to come back. Among customers who started before April 2011, only 19% bought once.
-- **The products with the highest cancellation rates aren't "bad products".** Sixteen very large cancellation lines carry 24% of all cancelled units, and for most of them the same customer had a sale of exactly the same product and quantity within about three days. They look like corrected orders, not unhappy customers.
+1. Install **Power BI Desktop**.
+2. Open `power-bi/online retail.pbip`.
+3. Set the `pProjectRoot` parameter (see [Reproduce it yourself](#reproduce-it-yourself)) and click **Refresh**.
 
-### How the numbers are defined
+The fact tables read the processed CSVs through a single Power Query text parameter, `pProjectRoot`, so no local path is hard-coded in the queries:
 
-| Term | Definition |
-|---|---|
-| Revenue | Sum of `Quantity × UnitPrice` over genuine product lines. Excludes postage, fees, manual entries, zero-price lines and the three cancelled bulk orders. It's sales, not profit. |
-| Order | One distinct `InvoiceNo` |
-| Average order value | Revenue ÷ number of orders |
-| Identified customer | A distinct `CustomerID` (rows without one are left out of customer analysis) |
-| New / returning customer | New in the month of a customer's first purchase in this data, returning afterwards |
-| Cancellation rate (value) | Value of product cancellations ÷ product sales |
+- `FactSales`: `pProjectRoot & "\data\processed\online_retail_cleaned.csv"`
+- `FactReturns`: `pProjectRoot & "\data\processed\online_retail_returns.csv"`
 
-## Limitations and assumptions
+## Key business KPIs
 
-None of these break the analysis, but I'd rather you hear them from me than discover them later. Here's what to keep in mind before quoting a number from this project.
+These values were verified against the refreshed semantic model. Each is a product-sales measure, not profit (there is no cost data).
 
-**About the data**
+| KPI | Value | Definition |
+|---|---:|---|
+| Gross Revenue | **£10,247,219.32** | Sum of `TotalPrice` over all cleaned product-sales lines, including the three reversed orders. |
+| Analysis Revenue | **£9,962,596.12** | Gross revenue excluding the three reversed orders. Used across the trend, product, country and customer analysis. |
+| Product Cancellation Value | **£230,247.96** | Absolute `TotalPrice` of `ReturnType = product_cancellation`, excluding the reversal invoices `C581484` and `C541433`. |
+| Net Revenue | **£9,732,348.16** | Analysis revenue minus the product cancellation value. Product-only; not reduced by postage or fee refunds. |
+| Total Orders | **19,770** | Distinct `InvoiceNo` values in the analysis scope. |
+| Product Cancellation Invoices | **3,420** | Distinct product-cancellation invoices, excluding the two product reversal invoices. |
+| Value Cancellation Rate | **2.3111%** | Product cancellation value ÷ analysis revenue. |
+| Unit Cancellation Rate | **2.1237%** | 114,807 cancelled units ÷ 5,406,114 sold units. |
+| Invoice Cancellation Ratio | **17.2989%** | 3,420 product-cancellation invoices ÷ 19,770 sales invoices. A ratio of cancellation invoices to sales invoices, **not** the share of orders cancelled. |
 
-- **It's one year from one retailer.** The autumn peak could be a yearly pattern or a one-off, and I can't tell which. December 2011 covers only nine days.
-- **About 15% of revenue has no customer ID.** Everything about customers covers identified customers only. I first called these rows "guest customers", but the data doesn't prove that, so I don't.
-- **"New customer" really means "first seen in this data".** Someone who bought in 2010 looks new in early 2011, so the early-2011 new-customer numbers are inflated, and the apparent decline in new customers up to the summer is partly an artefact. The September-October rise is the part I trust.
-- **There are no transactions on Saturdays.** Maybe the business was closed, maybe nothing was recorded. The data can't say.
-- **The time zone isn't documented.** Hourly patterns are the times as recorded (likely UK time, but unconfirmed).
+Two related sensitivities, kept separate from the headline: adding the two product reversal invoices back gives **4.6442%** of gross revenue, and also counting the manual reversal of 556444 gives **5.0245%**. A "whole returns file ÷ analysis revenue" figure of 8.9734% is a different metric, because the returns file also contains postage, fees and manual lines.
 
-**About my decisions**
+## What the analysis found
 
-- **Duplicates were removed on an assumption.** I treated 5,268 identical rows as logging errors. Occasionally they could be genuine repeat scans, but I couldn't prove that either way, and the effect should be small.
-- **The three bulk orders are excluded on an assumption too.** They look like data-entry corrections because each was cancelled within minutes. If they were real, the cancellation rate would be about 4.6% instead of 2.3%. Both numbers are reported.
-- **Sixteen very large cancellation lines are flagged but kept in the main figures.** Where it matters, I show the result with and without them.
-- **Cancellations are not matched to their original orders.** So I can't say what share of orders were cancelled, and a cancellation doesn't prove goods were physically returned. Matching them is a project of its own, and I decided it wasn't worth it for this scope.
-- **Product concentration is probably understated.** Colour variants of the same item have separate stock codes and are counted as separate products. The product-code filter is also pattern-based, so it could have removed an odd real product (the regex in Step 5 is easy to adjust).
-- **Revenue means product sales.** Postage, fees and manual lines are left out.
+1. **The autumn peak is about more orders, not bigger ones.** November revenue (about £1.45M) was roughly double August's, while the number of orders doubled (1,339 to 2,751) and average order value stayed around £530–565.
+2. **Returning customers drove the growth.** About 89% of the August-to-November revenue rise from identified customers came from customers who had already bought before.
+3. **A small group of customers carries the business.** The top 1% of identified customers (43 people) bring in about 30% of identified revenue; the top 10% bring in about 60%.
+4. **Revenue is spread across many products.** About 22% of products are needed to reach 80% of revenue, and the ten best sellers add up to only 8%. No single product dominates.
+5. **The UK is the business, and the export numbers are fragile.** The UK is about 85% of revenue. The Netherlands, Ireland and Australia look large among exports but rest on only 3–9 customers each (one Dutch customer is 98% of the Netherlands' revenue); Germany and France, with about 90 customers each, look steadier.
+6. **Orders arrive midday.** About 78% of orders are placed between 10:00 and 15:59. Thursday is busiest and Sunday quietest (with smaller orders). No transactions are recorded on Saturdays.
+7. **Cancellations are small but frequent.** They are about 2% of product revenue by value, yet cancellation invoices equal about 17% of sales invoices in number.
 
-**About the conclusions**
+## Tools and technologies
 
-- **Revenue is not profit.** There's no cost data, so "high-value" just means "high revenue".
-- **A few export markets are really a few accounts.** Anything I say about the Netherlands, Ireland or Australia describes one to nine customers.
-- **This is description, not explanation.** I can say when customers buy and who drove the growth, but not why. There's no forecasting here, and no claim that anything *caused* anything else.
-- **The data doesn't say which customers are wholesalers.** The dataset's documentation says many of them are, which fits the huge order quantities, but I can't tell which accounts they are.
+- **Python 3.12** with **pandas** and **numpy** for cleaning, and **matplotlib** / **seaborn** for exploratory charts.
+- **Jupyter notebooks** (run in Jupyter or VS Code) for the cleaning and analysis stages.
+- **Power BI Desktop** for the report and semantic model.
+- **Power Query (M)** for parameterised data loading, **DAX** for the measures, and **PBIP/TMDL** for version-controllable model files.
+- **Git / GitHub** for version control.
 
-## Run it yourself
-
-1. Clone the repo and install the dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. Download `Online Retail.xlsx` from the [UCI page](https://archive.ics.uci.edu/dataset/352/online+retail) and put it in `data/raw/`. I don't commit the data itself, since it's large and anyone can download it from the source.
-3. Open `notebooks/data_cleaning.ipynb` in Jupyter or VS Code and run all cells. The cleaned files will appear in `data/processed/`.
-4. Then open `notebooks/eda_notebook.ipynb` and run all cells. It reads the two CSVs from step 3, so **the order matters**.
-
-I used Python 3.12. The notebooks have f-strings with nested quotes, which need 3.12 or newer. If something looks off partway through the EDA notebook, use **Restart** and then **Run All**: some cells change a table in place, so running them twice in a row can cause errors.
-
-## Project structure
+## Repository structure
 
 ```
 .
@@ -208,19 +163,65 @@ I used Python 3.12. The notebooks have f-strings with nested quotes, which need 
 │   ├── data_cleaning.ipynb      # Stage 1: raw data to clean sales and returns
 │   ├── eda_notebook.ipynb       # Stage 2: audit, analysis, executive summary
 │   └── returns_notebook.ipynb   # early look at returns (kept for reference)
+├── power-bi/
+│   ├── online retail.pbip           # Power BI Project entry point
+│   ├── online retail.Report/        # report pages and visuals
+│   └── online retail.SemanticModel/ # star-schema model, measures, M queries
 ├── .gitignore
 ├── LICENSE
 ├── requirements.txt
 └── README.md
 ```
 
+## Reproduce it yourself
+
+### 1. Rebuild the cleaned data
+
+```bash
+pip install -r requirements.txt
+```
+
+1. Download `Online Retail.xlsx` from the [UCI page](https://archive.ics.uci.edu/dataset/352/online+retail) and place it in `data/raw/`.
+2. Run `notebooks/data_cleaning.ipynb` top to bottom. The cleaned CSVs appear in `data/processed/`.
+3. Run `notebooks/eda_notebook.ipynb` (it reads those two CSVs, so the order matters).
+
+Python 3.12 is required: the notebooks use f-strings with nested quotes. If a notebook misbehaves partway through, use **Restart** then **Run All**, because some cells mutate tables in place.
+
+### 2. Refresh the Power BI model
+
+1. Open `power-bi/online retail.pbip` in Power BI Desktop.
+2. In **Transform data** → **Manage parameters**, set `pProjectRoot` to the folder where you cloned the repository (for example `C:\repos\online-retail-data-cleaning`), with **no trailing slash**. The committed default is `F:\projects\04_online-retail-data-cleaning`.
+3. Click **Refresh**. Both CSV files are imported and the measures recalculate.
+4. Save the PBIP file if you want the new path persisted locally.
+
+## Limitations and assumptions
+
+These do not break the analysis, but they matter before quoting a number.
+
+**About the data**
+
+- **One year, one retailer.** The autumn peak could be seasonal or a one-off; the data cannot say. December 2011 covers only nine days.
+- **About 15% of revenue has no customer ID.** Customer analysis therefore covers identified customers only. These rows are not confirmed guest checkouts.
+- **"New customer" means "first seen in this data".** Early-2011 new-customer counts are inflated, so the September–October rise is the more trustworthy part.
+- **No Saturday transactions, and an undocumented time zone.** Hourly patterns are the recorded times (likely UK time, unconfirmed).
+
+**About the decisions**
+
+- **Duplicates and the three bulk orders are removed or excluded on assumption.** The three orders look like data-entry corrections (each was cancelled within minutes); the product-scope sensitivity is 4.6442% versus the 2.3111% headline.
+- **Sixteen very large cancellation lines are flagged but kept.** They carry £31,518.21 (13.7% of cancelled value) and 27,960 units (24.4%); excluding them gives 1.9948%.
+- **Cancellations are not matched to their original orders.** So the cancellation figures are invoice-based ratios, not the share of orders cancelled.
+- **The unit cancellation rate was corrected** from 2.1227% to 2.1237% after a join bug that dropped 16 return-only lines.
+- **Product concentration is probably understated**, because colour variants have separate stock codes.
+
+**About the conclusions**
+
+- **Revenue is not profit.** Without cost data, "high-value" only means "high revenue".
+- **Some export "markets" are really a few accounts** (3–9 customers each).
+- **This is description, not explanation.** The project does not claim causation or include forecasting.
+
 ## What's next
 
-I deliberately stopped at seven questions rather than adding everything I could think of. If I came back to this, I'd look at:
-
-- **Linking each cancellation to the order it cancelled**, so cancellation rates could be measured per order.
-- **Customer segmentation** (for example RFM), now that the unidentified rows and the bulk orders are handled properly.
-- **A second year of data**, to find out whether the autumn peak is a real seasonal pattern.
+Possible extensions: matching each cancellation to the order it cancelled (to measure cancellation per order), customer segmentation (for example RFM), and a second year of data to test whether the autumn peak is seasonal.
 
 ## Credits and license
 
