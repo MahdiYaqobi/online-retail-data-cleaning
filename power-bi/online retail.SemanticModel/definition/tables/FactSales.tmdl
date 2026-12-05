@@ -1,0 +1,268 @@
+table FactSales
+	lineageTag: dcb16665-d27c-4a8f-8e3f-71c6a45b08ec
+
+	measure 'Gross Revenue' = SUM(FactSales[TotalPrice])
+		formatString: £#,##0.00
+		lineageTag: 1c48e537-38e3-4094-adcd-5ddeb3ec276a
+
+	measure 'Analysis Revenue' =
+			CALCULATE(
+			    [Gross Revenue],
+			    FactSales[IsReversedOrder] = FALSE()
+			)
+		formatString: £#,##0.00
+		lineageTag: 2619cf12-1de7-4156-82fb-d962bf9e6946
+
+	measure 'Product Cancellation Value' =
+			-CALCULATE(
+			    SUM(FactReturns[TotalPrice]),
+			    FactReturns[ReturnType] = "product_cancellation",
+			    FactReturns[IsReversalReturn] = FALSE()
+			)
+		formatString: £#,##0.00
+		lineageTag: dfb9cb9b-937e-4021-b5fc-9b8b57351a4d
+
+	measure 'Net Revenue' = [Analysis Revenue] - [Product Cancellation Value]
+		formatString: £#,##0.00
+		lineageTag: 4affd85b-ce7d-4e7a-95ed-95c4c80863b4
+
+	measure 'Total Orders' =
+			CALCULATE(
+			    DISTINCTCOUNT(FactSales[InvoiceNo]),
+			    FactSales[IsReversedOrder] = FALSE()
+			)
+		formatString: #,##0
+		lineageTag: ba8df760-ffa4-4ac7-b643-edfc74368029
+
+	measure 'Average Order Value' = DIVIDE([Analysis Revenue], [Total Orders])
+		formatString: £#,##0.00
+		lineageTag: de70ce7b-fefb-478b-8daa-1b63fe310380
+
+	measure 'Product Cancellation Invoices' =
+			CALCULATE(
+			    DISTINCTCOUNT(FactReturns[InvoiceNo]),
+			    FactReturns[ReturnType] = "product_cancellation",
+			    FactReturns[IsReversalReturn] = FALSE()
+			)
+		formatString: 0
+		lineageTag: 9b620e8c-9078-4b51-ac19-19ab1b04babc
+
+	measure 'Product Cancellation Invoice Ratio' = DIVIDE([Product Cancellation Invoices], [Total Orders])
+		formatString: 0.00%
+		lineageTag: c544e39a-7d94-4355-a006-c70719511e6c
+
+	measure 'Units Sold' =
+			CALCULATE(
+			    SUM(FactSales[Quantity]),
+			    FactSales[IsReversedOrder] = FALSE()
+			)
+		formatString: 0
+		lineageTag: f7a4b7d3-11a7-4a71-995f-84f5d7bdf909
+
+	measure 'Product Cancellation Units' =
+			-CALCULATE(
+			    SUM(FactReturns[Quantity]),
+			    FactReturns[ReturnType] = "product_cancellation",
+			    FactReturns[IsReversalReturn] = FALSE()
+			)
+		formatString: 0
+		lineageTag: 3688d990-b85b-4c6a-860b-0ba056328983
+
+	measure 'Unit Cancellation Rate' = DIVIDE([Product Cancellation Units], [Units Sold])
+		formatString: 0.00%
+		lineageTag: e532883d-15f8-4de9-a1da-75b3c4f8028c
+
+	column InvoiceNo
+		dataType: string
+		lineageTag: 367c2966-d50e-434b-afde-757d10cb90cf
+		summarizeBy: none
+		sourceColumn: InvoiceNo
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column StockCode
+		dataType: string
+		lineageTag: 82f0bd88-61cf-4107-9760-1e3f7a945db7
+		summarizeBy: none
+		sourceColumn: StockCode
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Description
+		dataType: string
+		lineageTag: 63eacc5c-c722-4a7c-943d-9cc34129dc0d
+		summarizeBy: none
+		sourceColumn: Description
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: f0b113dc-101b-46c0-b6e2-1367a5dd5651
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column InvoiceDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 4977fa50-9992-4609-8cac-3d66538dbb10
+		summarizeBy: none
+		sourceColumn: InvoiceDate
+
+		variation Variation
+			isDefault
+			relationship: 911ea419-304c-4aeb-a7e6-3218d38b7c1c
+			defaultHierarchy: LocalDateTable_61218dc5-fb14-4031-afec-75c7ca08cab0.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitPrice
+		dataType: double
+		lineageTag: d82720b8-2df8-4558-94a0-bfbdf9518066
+		summarizeBy: sum
+		sourceColumn: UnitPrice
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column CustomerID
+		dataType: int64
+		formatString: 0
+		lineageTag: 93f2d6d1-0ba8-4a42-b73c-9caece24fc6f
+		summarizeBy: count
+		sourceColumn: CustomerID
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: 7765b5f7-3144-45ea-a870-3893f0bd57c3
+		summarizeBy: none
+		sourceColumn: Country
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column TotalPrice
+		dataType: double
+		lineageTag: 26e95a03-cca2-4046-a1b4-6074cf7257d8
+		summarizeBy: sum
+		sourceColumn: TotalPrice
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 5086ae5c-1b95-4df5-8ee9-bcd726acb3ee
+		summarizeBy: sum
+		sourceColumn: Year
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a006761-8fb4-4eb3-8548-79368fb3b5f5
+		summarizeBy: sum
+		sourceColumn: Month
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Day
+		dataType: int64
+		formatString: 0
+		lineageTag: cde08550-d66b-4db1-aa3f-deb013b4d022
+		summarizeBy: sum
+		sourceColumn: Day
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayOfWeek
+		dataType: string
+		lineageTag: 76ccf609-b30f-418b-8646-2fc7feb743f2
+		summarizeBy: none
+		sourceColumn: DayOfWeek
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 16722156-0633-40b5-86fd-7ab6c9b10467
+		summarizeBy: sum
+		sourceColumn: Hour
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsReversedOrder
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: dba27347-c2d0-4c8e-8963-ed31ab4c3029
+		summarizeBy: none
+		sourceColumn: IsReversedOrder
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsKnownCustomer
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 471ca63f-9fd6-4316-afcc-5d1c1bb2c95c
+		summarizeBy: none
+		sourceColumn: IsKnownCustomer
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactSales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("F:\projects\04_online-retail-data-cleaning\data\processed\online_retail_cleaned.csv"),[Delimiter=",", Columns=16, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Quantity", Int64.Type}, {"InvoiceDate", type datetime}, {"UnitPrice", type number}, {"CustomerID", Int64.Type}, {"TotalPrice", type number}, {"Year", Int64.Type}, {"Month", Int64.Type}, {"Day", Int64.Type}, {"Hour", Int64.Type}, {"IsReversedOrder", type logical}, {"IsKnownCustomer", type logical}})
+				in
+				    #"Changed Type"
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

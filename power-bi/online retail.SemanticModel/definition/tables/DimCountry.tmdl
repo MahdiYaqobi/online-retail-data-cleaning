@@ -1,0 +1,19 @@
+table DimCountry
+	lineageTag: b6606ed9-3203-4fdb-85bb-5b5ab6bf5758
+
+	column Country
+		lineageTag: 5d565ea1-1d86-401c-b561-f12d5114b7f1
+		isNameInferred
+		sourceColumn: [Country]
+
+	partition DimCountry = calculated
+		mode: import
+		source =
+				VAR AllCountries =
+				    UNION(
+				        SELECTCOLUMNS(FactSales, "Country", FactSales[Country]),
+				        SELECTCOLUMNS(FactReturns, "Country", FactReturns[Country])
+				    )
+				RETURN
+				DISTINCT(AllCountries)
+

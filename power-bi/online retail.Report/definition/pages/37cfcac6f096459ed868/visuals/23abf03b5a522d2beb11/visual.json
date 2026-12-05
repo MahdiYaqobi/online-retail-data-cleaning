@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "23abf03b5a522d2beb11",
+  "position": {
+    "x": 1596,
+    "y": 100,
+    "z": 6000,
+    "height": 124,
+    "width": 292,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactSales"
+                    }
+                  },
+                  "Property": "Unit Cancellation Rate"
+                }
+              },
+              "queryRef": "FactSales.Unit Cancellation Rate",
+              "nativeQueryRef": "Unit Cancellation Rate"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}
